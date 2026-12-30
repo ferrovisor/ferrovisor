@@ -1,0 +1,537 @@
+$ fvctl 
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR bogus
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm list extra
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR version
+> {"abi":"0x50002","api":1}
+= exit Some(0)
+
+$ fvctl --addr ADDR stats
+> {"accounts_draining":0,"accounts_live":0,"cow_pool_bytes":0,"cow_used_bytes":0,"cpus":4,"heap_allocs":0,"heap_hv_bytes":0,"heap_total_bytes":0,"heap_used_bytes":0,"hypercalls":0,"net_dropped":0,"net_forwarded":0,"net_spoofed":0,"pool_committed_bytes":0,"pool_extents":0,"pool_free_bytes":0,"pool_total_bytes":0,"uptime_ms":0,"vms":1}
+= exit Some(0)
+
+$ fvctl --addr ADDR logs
+> {"lines":[]}
+= exit Some(0)
+
+$ fvctl --addr ADDR hvlog
+> {"error":"no such log (no previous boot log found)"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR hvlog 12
+> {"error":"no such log (no previous boot log found)"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR hvlog prev
+> {"error":"no such log (no previous boot log found)"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR hvlog prev 12
+> {"error":"no such log (no previous boot log found)"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR hvlog prev 12 x
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR volumes
+> {"volumes":[]}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm list
+> []
+= exit Some(0)
+
+$ fvctl --addr ADDR template list
+> []
+= exit Some(0)
+
+$ fvctl --addr ADDR image list
+> []
+= exit Some(0)
+
+$ fvctl --addr ADDR image put DIR/k k
+> {"id":100,"name":"k","size":100000}
+= exit Some(0)
+
+$ fvctl --addr ADDR image put DIR/i i
+> {"id":101,"name":"i","size":4}
+= exit Some(0)
+
+$ fvctl --addr ADDR image put DIR/i i
+> {"error":"image \"i\" exists (DELETE it first)"}
+! fvctl: HTTP 409
+= exit Some(1)
+
+$ fvctl --addr ADDR image put DIR/i i2
+> {"id":102,"name":"i2","size":4}
+= exit Some(0)
+
+$ fvctl --addr ADDR image put DIR/missing x
+! fvctl: DIR/missing: No such file or directory (os error 2)
+= exit Some(1)
+
+$ fvctl --addr ADDR image put DIR/k
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR image list
+> [{"id":100,"name":"k","sealed":true,"size":100000,"written":100000},{"id":101,"name":"i","sealed":true,"size":4,"written":4},{"id":102,"name":"i2","sealed":true,"size":4,"written":4}]
+= exit Some(0)
+
+$ fvctl --addr ADDR image rm i2
+> {"deleted":"i2"}
+= exit Some(0)
+
+$ fvctl --addr ADDR image rm i2
+> {"error":"no such image"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR vm create --kernel k --initramfs i --mem 64 --vcpus 1 --cmdline console=hvc0 quiet --name w --hostname h1 --data a=b c --uart
+> {"id":2,"ip":null}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm create --kernel k --initramfs i --net --egress 192.0.2.1,198.51.100.0/24
+> {"id":3,"ip":"10.200.0.2"}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm create --kernel k --initramfs i --net --egress deny --snapshot
+> {"id":4,"ip":"10.200.0.3"}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm create --kernel k --initramfs nope
+> {"error":"no sealed image named \"k\" / \"nope\" (PUT /images/<name> first)"}
+! fvctl: HTTP 400
+= exit Some(1)
+
+$ fvctl --addr ADDR vm create
+> {"error":"`kernel` and `initramfs` (names of uploaded images) required"}
+! fvctl: HTTP 400
+= exit Some(1)
+
+$ fvctl --addr ADDR vm create --mem x
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm create --kernel
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm create --bogus
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR template create --kernel k --initramfs i --name tpl --net --egress allow
+> {"id":5,"ip":"10.200.0.3","snapshot":true}
+= exit Some(0)
+
+$ fvctl --addr ADDR template list
+> [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":5,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"tpl","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1}]
+= exit Some(0)
+
+$ fvctl --addr ADDR vm list
+> [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":5,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"tpl","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1}]
+= exit Some(0)
+
+$ fvctl --addr ADDR vm status 2
+> {"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm status 999
+> {"error":"no such vm"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR vm status abc
+> {"error":"no such vm"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR vm status ä
+> {"error":"no such vm"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR vm status 2 x
+! fvctl: "/vms/2 x": a request target starts with / and has no white space or control characters
+= exit Some(1)
+
+$ fvctl --addr ADDR vm console 2
+> {"lost":0,"next":12,"offset":0,"text":"console text","total":12}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm console 2 8
+> {"lost":0,"next":12,"offset":8,"text":"text","total":12}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm console 999
+> {"error":"no such vm"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR vm fork 5 --net --egress deny --publish 5432,8080 --allow 192.0.2.0/24 --ttl 600 --name f1 --hostname f1 --data x=1 --wait
+> {"forked_from":5,"id":6,"ip":"10.200.0.3","published":[{"guest_port":5432,"host":"192.0.2.10","port":20000},{"guest_port":8080,"host":"192.0.2.10","port":20001}],"ready":true}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm fork 5
+> {"forked_from":5,"id":7,"ip":null,"published":[]}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm fork 4 --wait
+> {"forked_from":4,"id":8,"ip":null,"published":[],"ready":true}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm fork 5 --egress 192.0.2.7
+> {"forked_from":5,"id":9,"ip":null,"published":[]}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm fork 5 --publish 80
+> {"error":"publish needs `net` and a non-empty `allow` list (who may connect)"}
+! fvctl: HTTP 400
+= exit Some(1)
+
+$ fvctl --addr ADDR vm fork 2
+> {"error":"fork: Inval"}
+! fvctl: HTTP 400
+= exit Some(1)
+
+$ fvctl --addr ADDR vm fork 5 --ttl x
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm fork 5 --publish a
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm fork 5 --name
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm fork
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr ADDR vm list
+> [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":5,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"tpl","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":T,"id":6,"ip":"10.200.0.3","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"f1","net_rx_frames":0,"net_tx_frames":0,"published":[{"guest_port":5432,"port":20000},{"guest_port":8080,"port":20001}],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":7,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-5","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":8,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":9,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-5","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}]
+= exit Some(0)
+
+$ fvctl --addr ADDR vm destroy 7
+> {"destroyed":7}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm destroy 7
+> {"error":"no such vm"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR template rm 2
+> {"error":"no such template"}
+! fvctl: HTTP 404
+= exit Some(1)
+
+$ fvctl --addr ADDR template rm 5
+> {"destroyed":5}
+= exit Some(0)
+
+$ fvctl --addr ADDR template list
+> [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1}]
+= exit Some(0)
+
+$ fvctl --addr ADDR logs
+> {"lines":["image k stored (100000 bytes, id 100)","image i stored (4 bytes, id 101)","image i2 stored (4 bytes, id 102)","image i2 deleted","vm2 created and started (None)","vm3 created and started (Some(\"10.200.0.2\"))","vm4 created and started (Some(\"10.200.0.3\"))","vm4 is a template now: address 10.200.0.3 released","vm5 created and started (Some(\"10.200.0.3\"))","vm5 is a template now: address 10.200.0.3 released","vm6 forked from vm5 (Some(\"10.200.0.3\"), 2 published)","vm7 forked from vm5 (None, 0 published)","vm8 forked from vm4 (None, 0 published)","vm9 forked from vm5 (None, 0 published)","vm7 destroyed","vm5 destroyed"]}
+= exit Some(0)
+
+$ fvctl --addr ADDR stats
+> {"accounts_draining":0,"accounts_live":0,"cow_pool_bytes":0,"cow_used_bytes":0,"cpus":4,"heap_allocs":0,"heap_hv_bytes":0,"heap_total_bytes":0,"heap_used_bytes":0,"hypercalls":0,"net_dropped":0,"net_forwarded":0,"net_spoofed":0,"pool_committed_bytes":0,"pool_extents":0,"pool_free_bytes":0,"pool_total_bytes":0,"uptime_ms":0,"vms":7}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm list  (no token)
+> {"error":"unauthorized: Authorization: Bearer <token>"}
+! fvctl: HTTP 401
+= exit Some(1)
+
+$ fvctl --addr ADDR vm list  (wrong token)
+> {"error":"unauthorized: Authorization: Bearer <token>"}
+! fvctl: HTTP 401
+= exit Some(1)
+
+$ fvctl --addr ADDR image put DIR/k k9  (wrong token)
+> {"error":"unauthorized: Authorization: Bearer <token>"}
+! fvctl: HTTP 401
+= exit Some(1)
+
+$ fvctl --addr ADDR vm list  (token with spaces)
+! fvctl: FVCTL_TOKEN must be printable ASCII without spaces
+= exit Some(1)
+
+$ fvctl --addr ADDR restart
+> {"restart":"requested"}
+= exit Some(0)
+
+$ fvctl --addr ADDR reset
+> {"reset":"requested"}
+= exit Some(0)
+
+$ fvctl --addr ADDR vm list
+> [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":T,"id":6,"ip":"10.200.0.3","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"f1","net_rx_frames":0,"net_tx_frames":0,"published":[{"guest_port":5432,"port":20000},{"guest_port":8080,"port":20001}],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":8,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":9,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":0,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-5","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":true,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}]
+= exit Some(0)
+
+$ fvctl daemon --admin nobody
+! fvctl: --admin wants open, closed or CIDR[,CIDR...]
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl daemon --token-hash abc
+! fvctl: --token-hash wants 64 lowercase hex digits (SHA-256)
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl daemon --bogus
+! usage: fvctl [--addr HOST:PORT] <command>
+!   daemon [--listen ADDR] [--no-net-setup] [--admin open|closed|CIDR,...] [--token-hash SHA256HEX]
+!   version | stats | logs | hvlog [prev] [OFFSET] | reset | restart | volumes
+!   vm list | vm status ID | vm console ID [OFFSET] | vm destroy ID | vm fork ID [--net] [--egress allow|deny|ADDR,ADDR] [--ttl SECONDS] [--name NAME] [--wait]
+!             [--publish PORT,PORT --allow CIDR,CIDR]
+!   template create (same flags as vm create) | template list | template rm ID
+!             [--hostname H] [--data TEXT]
+!   image put FILE NAME | image list | image rm NAME
+!   vm create --kernel IMAGE --initramfs IMAGE [--mem MIB] [--vcpus N] [--net] [--uart]
+!             [--cmdline STR] [--egress allow|deny|ADDR,ADDR] [--name NAME] [--snapshot]
+!             [--hostname H] [--data TEXT] [--publish PORT,PORT --allow CIDR,CIDR]
+!   sandbox run TEMPLATE [--egress allow|deny|ADDR,ADDR] [--timeout SECONDS] [--env NAME=VALUE]... [--cwd DIR] [-i] -- COMMAND [ARG]...
+!   mcp --template TEMPLATE [--egress allow|deny|ADDR,ADDR] [--max SANDBOXES] [--ttl SECONDS] [--timeout SECONDS]
+= exit Some(2)
+
+$ fvctl --addr 127.0.0.1:1 vm list
+! fvctl: connect 127.0.0.1:1: Connection refused (os error 111)
+= exit Some(1)
+

@@ -1,0 +1,10 @@
+[package]
+name = "fv-agent-linux"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+fv-hypercall = { path = "../fv-hypercall", features = ["std"] }
+fv-agent = { path = "../fv-agent" }

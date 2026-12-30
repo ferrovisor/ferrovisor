@@ -1,0 +1,86 @@
+GET /version -> 200 {"abi":"0x50002","api":1}
+GET /stats -> 200 {"accounts_draining":0,"accounts_live":0,"cow_pool_bytes":0,"cow_used_bytes":0,"cpus":4,"heap_allocs":0,"heap_hv_bytes":0,"heap_total_bytes":0,"heap_used_bytes":1000,"hypercalls":0,"net_dropped":0,"net_forwarded":0,"net_spoofed":0,"pool_committed_bytes":0,"pool_extents":0,"pool_free_bytes":0,"pool_total_bytes":0,"uptime_ms":0,"vms":2}
+GET /logs -> 200 {"lines":[]}
+GET /volumes -> 200 {"volumes":[]}
+GET /vms -> 200 []
+GET /templates -> 200 []
+GET /images -> 200 [{"id":1,"name":"k","sealed":true,"size":10,"written":10},{"id":2,"name":"i","sealed":true,"size":10,"written":10},{"id":3,"name":"kh","sealed":true,"size":10,"written":10},{"id":4,"name":"kn","sealed":true,"size":10,"written":10},{"id":5,"name":"k3","sealed":true,"size":10,"written":10},{"id":6,"name":"k2","sealed":true,"size":10,"written":10},{"id":7,"name":"wk","sealed":true,"size":10,"written":10},{"id":8,"name":"wi","sealed":true,"size":10,"written":10},{"id":9,"name":"nk","sealed":true,"size":10,"written":10},{"id":10,"name":"ni","sealed":true,"size":10,"written":10},{"id":11,"name":"ko","sealed":true,"size":10,"written":10},{"id":12,"name":"kf","sealed":true,"size":10,"written":10},{"id":13,"name":"kg","sealed":true,"size":10,"written":10},{"id":14,"name":"kr","sealed":true,"size":10,"written":10}]
+GET /hvlog -> 200 {"next":24,"start":0,"text":"boot line 1\nboot line 2\n","total":24}
+GET /hvlog?offset=12 -> 200 {"next":24,"start":12,"text":"boot line 2\n","total":24}
+GET /hvlog/prev -> 404 {"error":"no such log (no previous boot log found)"}
+POST /vms -> 201 {"id":2,"ip":null}
+POST /vms -> 201 {"id":3,"ip":"10.200.0.2"}
+POST /templates -> 201 {"id":4,"ip":"10.200.0.3"}
+POST /vms -> 400 {"error":"bad json: expected ident at line 1 column 2"}
+POST /vms -> 400 {"error":"`kernel` and `initramfs` (names of uploaded images) required"}
+POST /vms -> 400 {"error":"`kernel` and `initramfs` (names of uploaded images) required"}
+POST /vms -> 400 {"error":"`kernel` and `initramfs` (names of uploaded images) required"}
+POST /vms -> 400 {"error":"no sealed image named \"k\" / \"nope\" (PUT /images/<name> first)"}
+POST /vms -> 400 {"error":"egress: \"allow\", \"deny\" or a list of addresses"}
+POST /vms -> 400 {"error":"egress: \"allow\", \"deny\" or a list of addresses"}
+POST /vms -> 400 {"error":"egress entries must be strings"}
+POST /vms -> 400 {"error":"egress entry \"example.com\" is not an IPv4 address or CIDR"}
+POST /vms -> 400 {"error":"name: at most 64 printable ASCII characters, no `|`"}
+POST /vms -> 400 {"error":"hostname: at most 63 characters of [A-Za-z0-9.-]; user_data: at most 256 bytes"}
+POST /vms -> 400 {"error":"create: TooBig"}
+POST /templates -> 400 {"error":"a JSON object is expected"}
+POST /templates -> 400 {"error":"bad json: expected ident at line 1 column 2"}
+GET /vms -> 200 [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":"10.200.0.3","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"tpl","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}]
+GET /vms/2 -> 200 {"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}
+GET /vms/3 -> 200 {"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":false,"state":"running","stop_reason":"none","vcpus":1}
+GET /vms/2/console -> 200 {"lost":2,"next":5,"offset":2,"text":"llo","total":5}
+GET /vms/2/console?offset=3 -> 200 {"lost":0,"next":5,"offset":3,"text":"lo","total":5}
+GET /vms/x/console -> 404 {"error":"no such vm"}
+GET /vms/99/console -> 404 {"error":"no such vm"}
+POST /templates/4/fork -> 404 {"error":"no such template (no snapshot yet?)"}
+DELETE /templates/4 -> 404 {"error":"no such template"}
+POST /vms/4/fork -> 201 {"forked_from":4,"id":5,"ip":null,"published":[]}
+POST /vms/4/fork -> 201 {"forked_from":4,"id":6,"ip":null,"published":[]}
+POST /vms/4/fork -> 201 {"forked_from":4,"id":7,"ip":null,"published":[]}
+POST /vms/4/fork -> 201 {"forked_from":4,"id":8,"ip":"10.200.0.4","published":[{"guest_port":5432,"host":"192.0.2.9","port":20000},{"guest_port":80,"host":"192.0.2.9","port":20001}]}
+POST /vms/4/fork -> 201 {"forked_from":4,"id":9,"ip":"10.200.0.5","published":[]}
+POST /vms/4/fork -> 400 {"error":"bad json: EOF while parsing an object at line 1 column 1"}
+POST /vms/4/fork -> 400 {"error":"ttl_s: 1 to 2592000 seconds"}
+POST /vms/4/fork -> 400 {"error":"ttl_s: 1 to 2592000 seconds"}
+POST /vms/4/fork -> 400 {"error":"egress: \"allow\", \"deny\" or a list of addresses"}
+POST /vms/4/fork -> 400 {"error":"name: at most 64 printable ASCII characters, no `|`"}
+POST /vms/4/fork -> 400 {"error":"hostname: at most 63 characters of [A-Za-z0-9.-]; user_data: at most 256 bytes"}
+POST /vms/4/fork -> 400 {"error":"publish needs `net` and a non-empty `allow` list (who may connect)"}
+POST /vms/4/fork -> 400 {"error":"publish needs `net` and a non-empty `allow` list (who may connect)"}
+POST /vms/4/fork -> 400 {"error":"allow without publish"}
+POST /vms/4/fork -> 400 {"error":"publish: a list of at most 4 TCP ports (1-65535)"}
+POST /vms/4/fork -> 400 {"error":"publish: a list of at most 4 TCP ports (1-65535)"}
+POST /vms/4/fork -> 400 {"error":"publish: a list of TCP ports"}
+POST /vms/4/fork -> 400 {"error":"allow: a list of IPv4 addresses or CIDRs"}
+POST /vms/4/fork -> 400 {"error":"allow: a list of IPv4 addresses or CIDRs"}
+POST /vms/99/fork -> 404 {"error":"no such vm"}
+GET /vms/4/fork -> 405 {"error":"method not allowed"}
+GET /templates -> 200 []
+POST /templates/4/fork -> 201 {"forked_from":4,"id":10,"ip":"10.200.0.3","published":[]}
+POST /templates/99/fork -> 201 {"forked_from":99,"id":11,"ip":null,"published":[]}
+GET /vms -> 200 [{"console_bytes":0,"exits":0,"expires_in_s":null,"id":2,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"w","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":3,"ip":"10.200.0.2","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":4,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"tpl","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":5,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":6,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":7,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":T,"id":8,"ip":"10.200.0.4","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"db","net_rx_frames":0,"net_tx_frames":0,"published":[{"guest_port":5432,"port":20000},{"guest_port":80,"port":20001}],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":9,"ip":"10.200.0.5","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"job","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":10,"ip":"10.200.0.3","mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1},{"console_bytes":0,"exits":0,"expires_in_s":null,"id":11,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-99","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1}]
+GET /vms/5 -> 200 {"console_bytes":0,"exits":0,"expires_in_s":null,"id":5,"ip":null,"mem":{"cow_bytes":0,"cow_cap_bytes":0,"ept_bytes":0,"heap_allocs":0,"heap_bytes":0,"heap_limit_bytes":0,"heap_peak_bytes":0,"ram_bytes":67108864,"staged_bytes":0,"vcpu_bytes":0},"name":"fork-of-4","net_rx_frames":0,"net_tx_frames":0,"published":[],"ready":false,"snapshot":true,"state":"running","stop_reason":"none","vcpus":1}
+DELETE /vms/5 -> 200 {"destroyed":5}
+DELETE /vms/5 -> 404 {"error":"no such vm"}
+DELETE /vms/abc -> 404 {"error":"no such vm"}
+DELETE /templates/4 -> 200 {"destroyed":4}
+DELETE /templates/x -> 404 {"error":"no such template"}
+DELETE /images/nope -> 404 {"error":"no such image"}
+DELETE /images/k -> 200 {"deleted":"k"}
+POST /reset -> 202 {"reset":"requested"}
+POST /restart -> 202 {"restart":"requested"}
+POST /restart -> 202 {"restart":"requested"}
+POST /restart -> 400 {"error":"mode \"x\": \"restart\", \"reboot\", \"panic\" or \"hang\""}
+GET /restart -> 405 {"error":"method not allowed"}
+PUT /vms -> 405 {"error":"method not allowed"}
+PUT /vms/2/console -> 405 {"error":"method not allowed"}
+GET /nothing -> 404 {"error":"not found"}
+GET / -> 404 {"error":"not found"}
+GET /logs -> 200 {"lines":["vm2 created and started (None)","vm3 created and started (Some(\"10.200.0.2\"))","vm4 created and started (Some(\"10.200.0.3\"))","vm5 forked from vm4 (None, 0 published)","vm6 forked from vm4 (None, 0 published)","vm7 forked from vm4 (None, 0 published)","vm8 forked from vm4 (Some(\"10.200.0.4\"), 2 published)","vm9 forked from vm4 (Some(\"10.200.0.5\"), 0 published)","vm4 is a template now: address 10.200.0.3 released","vm10 forked from vm4 (Some(\"10.200.0.3\"), 0 published)","vm11 forked from vm99 (None, 0 published)","vm5 destroyed","vm4 destroyed","image k deleted","machine reset requested","management VM restart requested","management VM restart requested"]}
+PUT /images/base -> 201 {"id":100,"name":"base","size":100}
+PUT /images/base -> 409 {"error":"image \"base\" exists (DELETE it first)"}
+PUT /images/a b -> 400 {"error":"image name: 1 to 64 printable characters, none of ` | / \\ % ? #`"}
+PUT /images/zero -> 400 {"error":"empty image"}
+PUT /images/big -> 507 {"error":"image create: NoMem"}
+GET /images -> 200 [{"id":1,"name":"k","sealed":true,"size":10,"written":10},{"id":2,"name":"i","sealed":true,"size":10,"written":10},{"id":3,"name":"kh","sealed":true,"size":10,"written":10},{"id":4,"name":"kn","sealed":true,"size":10,"written":10},{"id":5,"name":"k3","sealed":true,"size":10,"written":10},{"id":6,"name":"k2","sealed":true,"size":10,"written":10},{"id":7,"name":"wk","sealed":true,"size":10,"written":10},{"id":8,"name":"wi","sealed":true,"size":10,"written":10},{"id":9,"name":"nk","sealed":true,"size":10,"written":10},{"id":10,"name":"ni","sealed":true,"size":10,"written":10},{"id":11,"name":"ko","sealed":true,"size":10,"written":10},{"id":12,"name":"kf","sealed":true,"size":10,"written":10},{"id":13,"name":"kg","sealed":true,"size":10,"written":10},{"id":14,"name":"kr","sealed":true,"size":10,"written":10},{"id":100,"name":"base","sealed":true,"size":100,"written":100}]
+DELETE /images/base -> 200 {"deleted":"base"}

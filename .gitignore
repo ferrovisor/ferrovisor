@@ -1,0 +1,10 @@
+/target
+*.img
+*.fd
+/guest/cache
+/guest/build
+# written by `cargo xtask release-export` into the public checkout, where it is tracked (git add -f); never
+# tracked here (ADR-059)
+/REVISION
+__pycache__/
+*.pyc

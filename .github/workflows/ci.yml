@@ -1,0 +1,45 @@
+# Checks of the public repository on hosted runners. The QEMU scenario suite needs nested VT-x and is not part of this repository
+# (CONTRIBUTING.md). The development repository has a workflow of its own.
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends busybox-static musl-tools
+      - run: cargo xtask fmt-check
+      - run: cargo xtask clippy
+      - run: cargo xtask test
+      - run: cargo xtask layering && cargo xtask unsafe-audit && cargo xtask package-check
+      - run: cargo xtask fuzz all --time 20
+
+  # the production image with its size budget and the speculation audit
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: rustup toolchain install
+      - run: >
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          build-essential flex bison bc libelf-dev libssl-dev busybox-static xz-utils nftables musl-tools
+      - name: Kernel sources and builds
+        uses: actions/cache@v4
+        with:
+          path: target/guest
+          key: guest-${{ hashFiles('guest/kernel/**') }}
+      - run: cargo xtask build --production
+      - run: cargo xtask check-production

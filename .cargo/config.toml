@@ -1,0 +1,7 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+[target.x86_64-unknown-uefi]
+# no jump tables: a guest-chosen value (exit reason, MSR, port, register offset) must not index a
+# table of branch targets that speculation can read out of bounds (ADR-039)
+rustflags = ["-C", "force-frame-pointers=yes", "-C", "llvm-args=-min-jump-table-entries=1000000"]

@@ -1,0 +1,7 @@
+[     69538] cpu0 hv INFO  hv::console: logring: 1024 KiB at 0x120000000 (requested address), boot #27, previous boot log: 11816 bytes from boot #26
+[  11000783] cpu0 hv INFO  hv::scenarios: FV-SCENARIO: hw_all
+[  11001517] cpu0 hv INFO  hv::scenarios: FV-ALL: campaign of 7 stages, 0 have a result
+[  11002433] cpu0 hv INFO  hv::scenarios: FV-ALL: running hw_probe
+[  12503152] cpu0 hv INFO  hv::scenarios: FV-SCENARIO: hw_probe
+[  12503846] cpu0 hv INFO  hv::scenarios: FV-PROBE: acpi tables: FACP(276) APIC(160) FPDT(68) FIDT(156) MCFG(60) SSDT(6940) SSDT(12742) HPET(56) SSDT(5107) UEFI(66) MSDM(85) SLIC(374) LPIT(148) SSDT(10206) SSDT(5346) DBGP(52) DBG2(84) DMAR(168) SSDT(324) TPM2(52) SSDT(420) SSDT(187) WSMT(40) BGRT(56) 
+[  12530199] cpu0 hv INFO  hv::scenarios: FV-TEST: PASS

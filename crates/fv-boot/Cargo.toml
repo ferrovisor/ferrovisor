@@ -1,0 +1,14 @@
+[package]
+name = "fv-boot"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+fv-mm = { path = "../fv-mm" }
+
+# The installation tool's grammar of `fv.cfg` (a copy, ADR-058) is compared with this crate's parser by
+# `tests/installer_grammar.rs`. A dev-dependency only: the hypervisor does not depend on the published crate.
+[dev-dependencies]
+ferrovisor = { path = "../../ferrovisor" }

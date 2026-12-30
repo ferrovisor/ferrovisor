@@ -1,0 +1,33 @@
+[package]
+name = "fvctl-daemon"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "The management daemon of Ferrovisor (`fvctl daemon`) with the fvctl command line"
+# Built with the hypervisor from its source tree; never published (it needs fv-hypercall). ADR-057.
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+# The management VM's `fvctl`: the command line of the crate `fvctl` plus the `daemon` subcommand. The file has its
+# own name so that it does not collide with the binary of the package `fvctl` in the same target directory; the
+# management initramfs installs it as `/bin/fvctl` (ADR-057).
+[[bin]]
+name = "fvctl-daemon"
+path = "src/main.rs"
+
+[dependencies]
+fv-hypercall = { path = "../../crates/fv-hypercall", features = ["std"] }
+# the protocol of the agent in a sandbox (ADR-061)
+fv-exec = { path = "../../crates/fv-exec", features = ["std"] }
+# the API's request and reply records (ADR-056)
+ferrovisor = { path = "../../ferrovisor" }
+# the command line it extends (ADR-057)
+fvctl = { path = "../../fvctl" }
+serde = "1"
+serde_json = "1"
+
+[dev-dependencies]
+# the other end of fv-exec, for the tests of `sandbox`
+fv-guest-agent = { path = "../../guest/fv-guest-agent" }

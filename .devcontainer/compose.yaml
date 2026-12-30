@@ -1,0 +1,13 @@
+# Dev environment, started by the devcontainer (.devcontainer/devcontainer.json).
+# Ports are forwarded by VS Code (forwardPorts), so nothing is published on the host.
+name: ferrovisor
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ..:/workspaces/ferrovisor:cached
+    # Keep the container alive for VS Code to attach to
+    command: sleep infinity

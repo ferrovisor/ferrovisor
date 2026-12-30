@@ -1,0 +1,10 @@
+[package]
+name = "fv-exec"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[features]
+# read_frame / write_message over std::io (the guest agent and the management daemon)
+std = []

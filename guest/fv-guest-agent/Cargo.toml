@@ -1,0 +1,12 @@
+[package]
+name = "fv-guest-agent"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+fv-exec = { path = "../../crates/fv-exec", features = ["std"] }
+fv-hypercall = { path = "../../crates/fv-hypercall", features = ["std"] }
+fv-agent = { path = "../../crates/fv-agent" }
+fv-agent-linux = { path = "../../crates/fv-agent-linux" }

@@ -1,0 +1,47 @@
+[package]
+name = "fv-fuzz"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+# Structure-aware, time-boxed fuzzing of the guest-facing device code (no nightly, no
+# libFuzzer: a seeded xorshift generator drives the real device models with hostile queues).
+[[bin]]
+name = "virtqueue"
+path = "virtqueue.rs"
+
+[[bin]]
+name = "mmio_decode"
+path = "mmio_decode.rs"
+
+[[bin]]
+name = "bootparams"
+path = "bootparams.rs"
+
+[[bin]]
+name = "hypercall"
+path = "hypercall.rs"
+
+[[bin]]
+name = "vswitch"
+path = "vswitch.rs"
+
+[[bin]]
+name = "ramlayout"
+path = "ramlayout.rs"
+
+[[bin]]
+name = "exec"
+path = "exec.rs"
+
+[dependencies]
+fv-exec = { path = "../crates/fv-exec", features = ["std"] }
+fv-vmx = { path = "../crates/fv-vmx" }
+fv-boot = { path = "../crates/fv-boot" }
+fv-net = { path = "../crates/fv-net" }
+fv-hypercall = { path = "../crates/fv-hypercall" }
+fvctl-daemon = { path = "../mgmt/fvctl-daemon" }
+fv-devices = { path = "../crates/fv-devices" }
+fv-block = { path = "../crates/fv-block" }
+fv-mm = { path = "../crates/fv-mm" }

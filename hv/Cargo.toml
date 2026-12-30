@@ -1,0 +1,43 @@
+[package]
+name = "hv"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+build = "build.rs"
+publish = false
+
+# The hypervisor is a library (`hv::boot`) plus the production binary `hv` (ADR-052). The test image
+# `hv-test` (test repository) links the same library with the scenarios of `fv-scenarios`.
+[lib]
+test = false
+bench = false
+doctest = false
+
+[[bin]]
+name = "hv"
+test = false
+bench = false
+
+[features]
+# Test-only knobs (`guest_seg_max=`, `pci_noquirks`). Enabled by `fv-scenarios`/`hv-test` only; the
+# production build (`cargo xtask build --production`, `-p hv`) never enables it.
+default = []
+test-hooks = []
+
+[dependencies]
+uefi = { version = "0.41", features = ["alloc"] }
+log = "0.4"
+talc = { version = "5", default-features = false, features = ["counters"] }
+spin = { version = "0.10", features = ["lock_api"] }
+fv-arch = { path = "../crates/fv-arch" }
+fv-log = { path = "../crates/fv-log" }
+fv-mm = { path = "../crates/fv-mm" }
+fv-boot = { path = "../crates/fv-boot" }
+fv-fbcon = { path = "../crates/fv-fbcon" }
+fv-logring = { path = "../crates/fv-logring" }
+fv-devices = { path = "../crates/fv-devices" }
+fv-vmx = { path = "../crates/fv-vmx" }
+fv-block = { path = "../crates/fv-block" }
+fv-drivers = { path = "../crates/fv-drivers" }
+fv-hypercall = { path = "../crates/fv-hypercall" }
+fv-net = { path = "../crates/fv-net" }
