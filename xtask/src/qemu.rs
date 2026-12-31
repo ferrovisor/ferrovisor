@@ -1,5 +1,5 @@
 use anyhow::{bail, Result};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// QEMU arguments for an NVMe disk (the serial number is part of the VOL_INIT safety check).
@@ -13,43 +13,7 @@ pub fn nvme_args(img: &Path) -> Vec<String> {
     ]
 }
 
-pub fn kvm_usable() -> bool {
-    std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open("/dev/kvm")
-        .is_ok()
-}
-
-fn first_existing(c: &[&str]) -> Option<PathBuf> {
-    c.iter().map(PathBuf::from).find(|p| p.exists())
-}
-
-pub struct Ovmf {
-    pub code: PathBuf,
-    pub vars: PathBuf,
-}
-
-pub fn probe_ovmf() -> Result<Ovmf> {
-    let code = first_existing(&[
-        "/usr/share/OVMF/OVMF_CODE_4M.fd",
-        "/usr/share/OVMF/OVMF_CODE.fd",
-        "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
-        "/usr/share/edk2/x64/OVMF_CODE.fd",
-        "/usr/share/qemu/OVMF_CODE.fd",
-    ]);
-    let vars = first_existing(&[
-        "/usr/share/OVMF/OVMF_VARS_4M.fd",
-        "/usr/share/OVMF/OVMF_VARS.fd",
-        "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
-        "/usr/share/edk2/x64/OVMF_VARS.fd",
-        "/usr/share/qemu/OVMF_VARS.fd",
-    ]);
-    match (code, vars) {
-        (Some(code), Some(vars)) => Ok(Ovmf { code, vars }),
-        _ => bail!("OVMF not found (install the `ovmf` package)"),
-    }
-}
+pub use ferrovisor::install::qemu::{kvm_usable, probe_ovmf, Ovmf};
 
 pub struct Machine<'a> {
     pub smp: u32,
@@ -75,35 +39,19 @@ pub enum Serial {
 /// The standard Phase-1 QEMU machine. Devices that later steps need
 /// (NVMe, e1000e, intel-iommu devices) are added when those steps land.
 pub fn command(m: &Machine) -> Result<Command> {
-    let ovmf = probe_ovmf()?;
+    let ovmf = probe_ovmf().map_err(anyhow::Error::msg)?;
     std::fs::create_dir_all(m.workdir)?;
     let vars = m.workdir.join("OVMF_VARS.fd");
     std::fs::copy(&ovmf.vars, &vars)?;
     let mut c = Command::new("qemu-system-x86_64");
-    let kvm = kvm_usable();
-    c.args([
-        "-machine",
-        if kvm {
-            "q35,accel=kvm,kernel-irqchip=split"
-        } else {
-            "q35"
-        },
-    ]);
-    c.args(["-cpu", if kvm { "host" } else { "max" }]);
-    // Must precede the PCI devices it should translate.
-    c.args([
-        "-device",
-        "intel-iommu,intremap=on,caching-mode=on,eim=on,aw-bits=48",
-    ]);
-    c.args(["-smp", &m.smp.to_string(), "-m", m.mem]);
-    c.arg("-drive").arg(format!(
-        "if=pflash,format=raw,readonly=on,file={}",
-        ovmf.code.display()
+    c.args(ferrovisor::install::qemu::machine_args(
+        m.smp,
+        m.mem,
+        &ovmf.code,
+        &vars,
+        m.esp,
+        kvm_usable(),
     ));
-    c.arg("-drive")
-        .arg(format!("if=pflash,format=raw,file={}", vars.display()));
-    c.arg("-drive")
-        .arg(format!("format=raw,file=fat:rw:{}", m.esp.display()));
     match m.serial {
         Serial::Stdio => {
             c.args(["-serial", "stdio"]);
@@ -138,9 +86,6 @@ pub fn command(m: &Machine) -> Result<Command> {
 // ---------------------------------------------------------------------------------------------
 // `cargo xtask qemu`: the production image in QEMU, for trying Ferrovisor out
 // ---------------------------------------------------------------------------------------------
-
-/// Port of the management API inside the guest.
-const API_PORT: u16 = 8080;
 
 pub struct QemuOpts {
     pub smp: u32,
@@ -229,70 +174,26 @@ pub fn merge_args(defaults: &[String], user: &[String]) -> Vec<String> {
     out
 }
 
-/// QEMU user-mode network with an e1000e (the management VM's driver set has no virtio-pci) and the
-/// API forwarded to `127.0.0.1:port` only: an evaluator's machine must not expose it to its LAN. The same for
-/// each port of `publish`: host port N reaches the management VM's port N, where a published guest port lives.
+/// [`ferrovisor::install::qemu::net_args`] with a range of published ports.
 /// (The guest's ssh server, for example, is then `ssh -p 20000 root@127.0.0.1`.)
 pub fn net_args(port: u16, publish: Option<PortRange>) -> Vec<String> {
-    let mut netdev = format!("user,id=n0,hostfwd=tcp:127.0.0.1:{port}-:{API_PORT}");
-    for p in publish.iter().flat_map(|r| r.ports()) {
-        netdev.push_str(&format!(",hostfwd=tcp:127.0.0.1:{p}-:{p}"));
-    }
-    vec![
-        "-netdev".into(),
-        netdev,
-        "-device".into(),
-        "e1000e,netdev=n0".into(),
-    ]
+    let ports = publish.iter().flat_map(|r| r.ports());
+    ferrovisor::install::qemu::net_args(port, ports)
 }
 
 /// Why this host cannot run the hypervisor under QEMU/KVM, in words that say what to do.
 pub fn preflight(port: u16, publish: Option<PortRange>) -> Result<()> {
-    if Command::new("qemu-system-x86_64")
-        .arg("--version")
-        .output()
-        .is_err()
-    {
-        bail!("qemu-system-x86_64 not found (install `qemu-system-x86`)");
-    }
-    if !kvm_usable() {
+    if let Some(r) = publish.filter(|r| r.ports().any(|p| p == port)) {
         bail!(
-            "/dev/kvm is not usable: Ferrovisor needs hardware virtualization, QEMU's software emulation cannot run it \
-             (is KVM enabled, and are you in the `kvm` group?)"
+            "--port {port} is inside the --publish-ports range {}-{}",
+            r.first,
+            r.last
         );
     }
-    let nested = |m: &str| std::fs::read_to_string(format!("/sys/module/{m}/parameters/nested"));
-    match nested("kvm_intel") {
-        Ok(v) if matches!(v.trim(), "Y" | "y" | "1") => {}
-        Ok(_) => bail!(
-            "nested virtualization is off: `echo 'options kvm_intel nested=1' | sudo tee /etc/modprobe.d/kvm-nested.conf`, \
-             then reload `kvm_intel` or reboot"
-        ),
-        Err(_) if nested("kvm_amd").is_ok() => {
-            bail!("this is an AMD host: Ferrovisor needs Intel VT-x")
-        }
-        Err(_) => bail!("kvm_intel is not loaded: Ferrovisor needs an Intel CPU with VT-x"),
-    }
-    probe_ovmf()?;
-    if std::net::TcpListener::bind(("127.0.0.1", port)).is_err() {
-        bail!("port {port} on 127.0.0.1 is in use (choose another with --port)");
-    }
-    if let Some(r) = publish {
-        if (r.first..=r.last).contains(&port) {
-            bail!(
-                "--port {port} is inside the --publish-ports range {}-{}",
-                r.first,
-                r.last
-            );
-        }
-        if let Some(p) = r
-            .ports()
-            .find(|p| std::net::TcpListener::bind(("127.0.0.1", *p)).is_err())
-        {
-            bail!("port {p} on 127.0.0.1 is in use (choose another range with --publish-ports, or 0 for none)");
-        }
-    }
-    Ok(())
+    let ports = std::iter::once(port).chain(publish.iter().flat_map(|r| r.ports()));
+    ferrovisor::install::qemu::preflight(ports)
+        .map(drop)
+        .map_err(anyhow::Error::msg)
 }
 
 /// Shell-quoted command line, for `--print`.
@@ -357,10 +258,40 @@ fn tool(prog: &str, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
+/// The partition table of [`write_esp_image`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Table {
+    /// GPT with an EFI system partition: for a disk
+    Gpt,
+    /// MBR with an ordinary FAT32 partition: for a USB stick. Firmware starts removable media from any FAT partition, and Windows
+    /// shows a system partition to nobody, so `fv.cfg` could not be edited there.
+    Mbr,
+}
+
+/// A master boot record with one active FAT32 (LBA) partition.
+fn write_mbr(img: &Path, first: u32, sectors: u32) -> Result<()> {
+    use std::io::{Seek, SeekFrom, Write};
+    let mut mbr = [0u8; 512];
+    // the disk's signature: Windows writes one itself if it is zero
+    mbr[440..444].copy_from_slice(b"FVUS");
+    let e = &mut mbr[446..462];
+    e[0] = 0x80;
+    e[4] = 0x0C;
+    // no CHS addresses (the usual "use LBA" value)
+    e[1..4].copy_from_slice(&[0xFE, 0xFF, 0xFF]);
+    e[5..8].copy_from_slice(&[0xFE, 0xFF, 0xFF]);
+    e[8..12].copy_from_slice(&first.to_le_bytes());
+    e[12..16].copy_from_slice(&sectors.to_le_bytes());
+    mbr[510..].copy_from_slice(&[0x55, 0xAA]);
+    let mut f = std::fs::OpenOptions::new().write(true).open(img)?;
+    f.seek(SeekFrom::Start(0))?;
+    Ok(f.write_all(&mbr)?)
+}
+
 /// A raw disk image (GPT, one EFI System Partition, FAT32) holding the files of `esp`
 /// (`EFI/BOOT/BOOTX64.EFI`, `fv.cfg`): for virtual machines that boot from a disk (Proxmox, ...).
 /// Built with host tools, no root and no mount. `size_mib` must leave room for FAT32 (at least 34).
-pub fn write_esp_image(esp: &Path, out: &Path, size_mib: u64) -> Result<()> {
+pub fn write_esp_image(esp: &Path, out: &Path, size_mib: u64, table: Table) -> Result<()> {
     let missing: Vec<_> = IMAGE_TOOLS.iter().filter(|(t, _)| !on_path(t)).collect();
     if !missing.is_empty() {
         let mut pkgs: Vec<&str> = missing.iter().map(|(_, p)| *p).collect();
@@ -382,37 +313,29 @@ pub fn write_esp_image(esp: &Path, out: &Path, size_mib: u64) -> Result<()> {
     std::fs::File::create(out)?.set_len(size_mib << 20)?;
     let img = out.to_string_lossy().to_string();
     const START: u64 = 2048; // 1 MiB, aligned
-    tool(
-        "sgdisk",
-        &[
-            "-o",
-            "-n",
-            &format!("1:{START}:0"),
-            "-t",
-            "1:EF00",
-            "-c",
-            "1:ESP",
-            &img,
-        ],
-    )?;
-    let end = sgdisk_last_sector(&tool("sgdisk", &["-p", &img])?)
-        .ok_or_else(|| anyhow::anyhow!("could not read the partition table of {img}"))?;
+    let end = match table {
+        Table::Gpt => {
+            let part = format!("1:{START}:0");
+            let args = ["-o", "-n", &part, "-t", "1:EF00", "-c", "1:ESP", &img];
+            tool("sgdisk", &args)?;
+            sgdisk_last_sector(&tool("sgdisk", &["-p", &img])?)
+                .ok_or_else(|| anyhow::anyhow!("could not read the partition table of {img}"))?
+        }
+        Table::Mbr => {
+            write_mbr(out, START as u32, (size_mib << 11) as u32 - START as u32)?;
+            (size_mib << 11) - 1
+        }
+    };
     let kib = (end - START).div_ceil(2); // sectors in the partition / 2, rounded down
-    tool(
-        "mkfs.vfat",
-        &[
-            "-F",
-            "32",
-            "-S",
-            "512",
-            "--offset",
-            &START.to_string(),
-            "-n",
-            "FVESP",
-            &img,
-            &kib.to_string(),
-        ],
-    )?;
+    let (start, kib) = (START.to_string(), kib.to_string());
+    let label = match table {
+        Table::Gpt => "FVESP",
+        Table::Mbr => "FERROVISOR",
+    };
+    let args = [
+        "-F", "32", "-S", "512", "-h", &start, "--offset", &start, "-n", label, &img, &kib,
+    ];
+    tool("mkfs.vfat", &args)?;
     let part = format!("{img}@@1M");
     tool("mmd", &["-i", &part, "::EFI", "::EFI/BOOT"])?;
     tool(
@@ -445,6 +368,20 @@ fn on_path(prog: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_stick_has_one_ordinary_fat32_partition() {
+        let p = std::env::temp_dir().join(format!("fv-mbr-{}", std::process::id()));
+        std::fs::write(&p, [0u8; 1024]).unwrap();
+        write_mbr(&p, 2048, 129_024).unwrap();
+        let b = std::fs::read(&p).unwrap();
+        std::fs::remove_file(&p).unwrap();
+        assert_eq!(b.len(), 1024);
+        assert_eq!((b[446], b[450]), (0x80, 0x0C));
+        assert_eq!(b[454..462], [0, 8, 0, 0, 0, 0xF8, 1, 0]);
+        assert!(b[462..510].iter().all(|x| *x == 0));
+        assert_eq!(b[510..512], [0x55, 0xAA]);
+    }
 
     #[test]
     fn defaults_open_the_api_to_qemus_host_address() {

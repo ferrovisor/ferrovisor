@@ -9,10 +9,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[derive(Deserialize)]
-struct Version {
-    version: String,
-    url: String,
-    sha256: String,
+pub struct Version {
+    pub version: String,
+    pub url: String,
+    pub sha256: String,
+}
+
+/// The pinned Linux: `guest/kernel/version.toml`.
+pub fn kernel_version() -> Result<Version> {
+    Ok(toml::from_str(&fs::read_to_string(kernel_config(
+        "version.toml",
+    ))?)?)
 }
 
 /// Cache and output of the guest builds: `target/guest` of the work root.
@@ -54,6 +61,29 @@ pub fn kernel(force: bool) -> Result<()> {
     )
 }
 
+/// The extracted source tree of the pinned kernel for the variant `name`; downloaded and verified if it is not there.
+pub fn kernel_source(name: &str) -> Result<PathBuf> {
+    let v = kernel_version()?;
+    let gd = guest_dir();
+    // the worker tree keeps its historical name
+    let src = if name == "worker" {
+        gd.join(format!("linux-{}", v.version))
+    } else {
+        gd.join(format!("linux-{}-{name}", v.version))
+    };
+    if !src.exists() {
+        let tar = crate::thirdparty::download(&v.url, &v.sha256)?;
+        println!("extracting for `{name}`");
+        let tmp = gd.join(format!("extract-{name}"));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp)?;
+        run(Command::new("tar").arg("-xf").arg(&tar).arg("-C").arg(&tmp))?;
+        fs::rename(tmp.join(format!("linux-{}", v.version)), &src)?;
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    Ok(src)
+}
+
 /// Download, verify, extract, configure and build one guest kernel variant. Every variant has
 /// its own extracted source tree (`linux-<ver>-<name>`) so that switching configs never forces a
 /// full rebuild of the other one. The result is `out/<name>-bzImage`.
@@ -61,7 +91,7 @@ pub fn kernel(force: bool) -> Result<()> {
 /// this tree ([`kernel_config`]) or any other path, so a caller can build a variant from its own fragment.
 /// The cache key is the content of the files, not their paths.
 pub fn build_kernel(name: &str, frags: &[PathBuf], force: bool) -> Result<()> {
-    let v: Version = toml::from_str(&fs::read_to_string(kernel_config("version.toml"))?)?;
+    let v = kernel_version()?;
     let gd = guest_dir();
     fs::create_dir_all(&gd)?;
     fs::create_dir_all(out_dir())?;
@@ -101,37 +131,7 @@ pub fn build_kernel(name: &str, frags: &[PathBuf], force: bool) -> Result<()> {
         }
         return Ok(());
     }
-    let tar = gd.join(format!("linux-{}.tar.xz", v.version));
-    if !tar.exists() || sha256_of(&tar)? != v.sha256 {
-        println!("downloading {}", v.url);
-        run(Command::new("curl")
-            .args(["-fL", "--retry", "3", "-o"])
-            .arg(&tar)
-            .arg(&v.url))?;
-    }
-    let got = sha256_of(&tar)?;
-    if got != v.sha256 {
-        bail!(
-            "checksum mismatch for {}: expected {}, got {got}",
-            tar.display(),
-            v.sha256
-        );
-    }
-    // the worker tree keeps its historical name
-    let src = if name == "worker" {
-        gd.join(format!("linux-{}", v.version))
-    } else {
-        gd.join(format!("linux-{}-{name}", v.version))
-    };
-    if !src.exists() {
-        println!("extracting for `{name}`");
-        let tmp = gd.join(format!("extract-{name}"));
-        let _ = fs::remove_dir_all(&tmp);
-        fs::create_dir_all(&tmp)?;
-        run(Command::new("tar").arg("-xf").arg(&tar).arg("-C").arg(&tmp))?;
-        fs::rename(tmp.join(format!("linux-{}", v.version)), &src)?;
-        let _ = fs::remove_dir_all(&tmp);
-    }
+    let src = kernel_source(name)?;
     let make = |args: &[&str]| -> Result<()> {
         run(Command::new("make")
             .current_dir(&src)
@@ -375,13 +375,12 @@ pub fn pack_dir(dir: &Path) -> Result<Vec<u8>> {
     Ok(cpio_newc(&entries))
 }
 
-/// Management VM initramfs (busybox, fvctl, nft + its shared libraries, an image store with the
+/// Management VM initramfs (busybox, fvctl, nft, an image store with the
 /// worker kernels and the caller's extra images `x.mgmt_images`, the caller's extra files `x.mgmt_files`,
-/// ADR-023): `out/mgmt-initramfs.cpio`. `/usr/bin/busybox` must be the
-/// statically linked build (Debian/Ubuntu `busybox-static`); `nft` is optional.
+/// ADR-023): `out/mgmt-initramfs.cpio`. busybox and nft are built from pinned sources ([`crate::thirdparty`]).
 pub fn mgmt_initramfs(x: &crate::Extras) -> Result<()> {
-    let bb = fs::read("/usr/bin/busybox")
-        .context("busybox-static is required for the management initramfs")?;
+    let bb = fs::read(crate::thirdparty::busybox()?)?;
+    let nft = fs::read(crate::thirdparty::nft()?)?;
     let init = include_str!("../../guest/mgmt/init.sh").as_bytes().to_vec();
     let dhcp = include_str!("../../guest/mgmt/udhcpc.script")
         .as_bytes()
@@ -413,42 +412,11 @@ pub fn mgmt_initramfs(x: &crate::Extras) -> Result<()> {
     let mut files: Vec<(String, u32, Vec<u8>)> = vec![
         ("bin/busybox".into(), 0o100755, bb),
         ("bin/fvctl".into(), 0o100755, fvctl),
+        ("sbin/nft".into(), 0o100755, nft),
         ("etc/udhcpc.script".into(), 0o100755, dhcp),
         ("etc/mgmt-run".into(), 0o100755, run),
         ("init".into(), 0o100755, init),
     ];
-    // nftables with the shared libraries it needs (dynamic binary from the host)
-    if let Ok(out) = Command::new("ldd").arg("/usr/sbin/nft").output() {
-        let text = String::from_utf8_lossy(&out.stdout).to_string();
-        files.push(("sbin/nft".into(), 0o100755, fs::read("/usr/sbin/nft")?));
-        for l in text.lines() {
-            let path = l
-                .split("=>")
-                .nth(1)
-                .unwrap_or(l)
-                .split_whitespace()
-                .next()
-                .unwrap_or("");
-            if path.starts_with('/') && Path::new(path).exists() {
-                let real = fs::canonicalize(path)?;
-                // keep the path the loader looks for (the symlink name), contents of the target
-                files.push((
-                    path.trim_start_matches('/').to_string(),
-                    0o100755,
-                    fs::read(&real)?,
-                ));
-            }
-        }
-        if Path::new("/lib64/ld-linux-x86-64.so.2").exists() {
-            files.push((
-                "lib64/ld-linux-x86-64.so.2".into(),
-                0o100755,
-                fs::read("/lib64/ld-linux-x86-64.so.2")?,
-            ));
-        }
-    } else {
-        println!("WARNING: ldd/nft missing, management initramfs has no NAT");
-    }
     // image store for fvctl
     // the worker kernels, plus the caller's extra files from `out/` (a worker initramfs)
     for src in ["worker-bzImage", "worker-vmlinux"]

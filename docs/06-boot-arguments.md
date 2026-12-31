@@ -68,3 +68,9 @@ boot_wait=3                 # seconds of "press any key"
 ```
 
 The API listens on the management NIC's address, port 8080 (`fvctl`, `curl`).
+
+### For a quick try
+
+`ferrovisor config new --open > fv.cfg` writes a file with the log on the screen and the API open, without a token, to all private addresses (10.x, 172.16-31.x,
+192.168.x). **Everyone in the same network can then start, use and delete virtual machines on this machine**, so use it only in a network you trust. The bar at the
+bottom of the screen says so too. To close the API, add the `mgmt_token=` line that `ferrovisor token` prints.

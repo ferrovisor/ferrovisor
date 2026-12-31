@@ -4,6 +4,7 @@
 //! in an [`Extras`]; the binary of this tree passes none.
 pub mod audit;
 pub mod build;
+pub mod bundle;
 pub mod export;
 pub mod guest;
 pub mod hello;
@@ -12,6 +13,7 @@ pub mod oci;
 pub mod package;
 pub mod qemu;
 pub mod specaudit;
+pub mod thirdparty;
 
 pub use build::{export_revision, public_root, revision, root, roots, set_roots, sh, Roots};
 

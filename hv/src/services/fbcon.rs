@@ -118,14 +118,14 @@ pub fn resume() {
     }
 }
 
-/// Coloured status band at the bottom (the machine keeps running afterwards).
+/// Coloured status band at the bottom; it stays while the log goes on above it.
 pub fn status_banner(msg: &str, rgb: u32) {
     if !active() || !USABLE.load(Ordering::Relaxed) {
         return;
     }
     if let Some(mut g) = FB.try_lock() {
         if let Some(fb) = g.as_mut() {
-            fb.banner(msg, rgb);
+            fb.status(msg, rgb);
             flush();
         }
     }

@@ -52,7 +52,8 @@ entry). With `display=fb` the log appears on the monitor (white on dark blue, sm
 - `FV-BOOT-CONFIG:` with the effective settings, `FV-NIC:` with the NIC choice, `FV-BOOT: N CPU(s) online`,
 - the management VM's start; `FV-MGMT-API:` says whether the API is open on the uplink (the allow-list) or closed.
 
-The API answers on port 8080 of the address the management VM got by DHCP, for the addresses in `mgmt_admin=`;
+With `display=fb` a bar at the bottom of the screen shows the address of the API once the network works: yellow if it is open without a token or closed, green
+if it asks for a token. The API answers on port 8080 of the address the management VM got by DHCP, for the addresses in `mgmt_admin=`;
 with `mgmt_token=` clients send `Authorization: Bearer <token>`. Check it from another machine with
 `curl http://<ip>:8080/vms` (expect `[]`), then use `fvctl`.
 

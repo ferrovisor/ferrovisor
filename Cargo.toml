@@ -5,7 +5,7 @@ members = ["hv", "xtask", "crates/*", "ferrovisor", "fvctl", "mgmt/fvctl-daemon"
 default-members = ["xtask", "crates/*", "ferrovisor", "fvctl", "mgmt/fvctl-daemon", "guest/fv-guest-agent"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 # panic=abort is already the default of the x86_64-unknown-uefi target; setting it

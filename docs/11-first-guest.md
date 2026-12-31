@@ -13,7 +13,7 @@ cargo xtask guest-image --ssh-key ~/.ssh/id_ed25519.pub
 
 This makes `target/guest/out/hello.cpio` (about 2.5 MB): busybox, the SSH server [dropbear](https://matt.ucc.asn.au/dropbear/)
 (downloaded once, checksum-checked, built static against musl) and a small `/init` that prints a greeting and starts it.
-Host tools needed: `busybox-static`, `musl-tools`, `make`, `curl`, `bzip2` (`apt install busybox-static musl-tools make curl bzip2`).
+Host tools needed: those of a build of Ferrovisor ([README](../README.md#build-and-check)). busybox is built from source as well, once.
 
 - **Login:** only as `root`. With `--ssh-key FILE` (a *public* key file that you name; nothing is read from `~/.ssh` unless you
   point at it) that key may log in and there is no password. Without the option the command warns, generates a random

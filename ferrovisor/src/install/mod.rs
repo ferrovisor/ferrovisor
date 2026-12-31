@@ -5,6 +5,7 @@
 //! | `token` | a new API token and the `mgmt_token=` line for `fv.cfg` |
 //! | `config check`, `config new` | validate, or write, the boot arguments file `fv.cfg` |
 //! | `write` | put the image and `fv.cfg` on a mounted EFI system partition or stick |
+//! | `try` | Ferrovisor in QEMU on this PC, with a first template for sandboxes |
 //! | `check` | can this machine run Ferrovisor? (read-only, run under Linux on the target) |
 //! | `build` | the commands that fetch the source at a tag and build the image (a dry run unless `--run`) |
 //!
@@ -17,8 +18,10 @@
 pub mod bootcfg;
 pub mod build;
 pub mod check;
+pub mod qemu;
 mod sha256;
 pub mod token;
+pub mod trial;
 pub mod write;
 
 pub use sha256::{hex, sha256};
@@ -42,6 +45,7 @@ ferrovisor: installation tool for the Ferrovisor hypervisor
 Usage: ferrovisor <command> [options]
 
 Commands:
+  try [--addr HOST]              run Ferrovisor in QEMU on this PC and make a first sandbox template
   token [--hash]                 make an API token and the mgmt_token= line for fv.cfg
   config check <file>            validate an fv.cfg the way the hypervisor reads it
   config new [options] [k=v ..]  write a commented fv.cfg to standard output
@@ -50,6 +54,20 @@ Commands:
   build --tag <tag>              print (or with --run, execute) the steps that build the image from source
 
 Options: -h, --help  this text (also after a command)   -V, --version";
+
+const USAGE_TRY: &str = "\
+Usage: ferrovisor try [--port PORT] [--mem MIB] [--dir DIR]
+       ferrovisor try --addr HOST[:PORT] [--dir DIR]
+
+Starts Ferrovisor in QEMU on this PC, waits until it runs, makes the sandbox template `hello` and prints the command
+for the first sandbox. Needs an Intel processor with nested virtualization, QEMU and the OVMF firmware; what is missing
+is named. The management API is reachable on this PC only (127.0.0.1). Ctrl-C stops it; nothing is kept.
+
+  --addr HOST  no QEMU: make the template on the machine that already runs Ferrovisor there (the address on its
+               screen). A token is read from FVCTL_TOKEN.
+  --port PORT  port of the API on this PC (default 8080)
+  --mem MIB    memory of the machine in QEMU (default 2560; with much more the first minutes are slow)
+  --dir DIR    where hv.efi and hello-sandbox.cpio are (default: next to this program)";
 
 const USAGE_TOKEN: &str = "\
 Usage: ferrovisor token [--hash]
@@ -64,7 +82,7 @@ from the environment variable FVCTL_TOKEN. The token is printed once and stored 
 
 const USAGE_CONFIG: &str = "\
 Usage: ferrovisor config check <file|->
-       ferrovisor config new [--mgmt-token-hash HEX] [key=value ...]
+       ferrovisor config new [--open | --mgmt-token-hash HEX] [key=value ...]
 
 check  reads fv.cfg with the rules of the hypervisor and prints one line per problem, `file:LINE: error: key: ...`.
        The hypervisor ignores an unknown key or an invalid value and replaces an out-of-range number by its default;
@@ -72,6 +90,8 @@ check  reads fv.cfg with the rules of the hypervisor and prints one line per pro
        an API network without a token) do not change the status. `-` reads standard input.
 new    writes a commented fv.cfg to standard output: the values given as key=value (checked), every other key as a
        commented line with its default. --mgmt-token-hash is the 64 digits of `ferrovisor token`'s second line.
+       --open is for a quick try: the log on the screen, and the API open without a token to all private addresses
+       (10.x, 172.16-31.x, 192.168.x). Everyone in the same network can then control the machine.
 
 Keys:";
 
@@ -151,6 +171,23 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.out, "ferrovisor {}", env!("CARGO_PKG_VERSION"));
             return 0;
         }
+        "try" => (
+            if help {
+                Ok(0)
+            } else {
+                match trial::Options::parse(rest) {
+                    Err(e) => usage(e),
+                    Ok(o) => Ok(trial::run(&o, io).map_or_else(
+                        |e| {
+                            let _ = writeln!(io.err, "ferrovisor try: {e}");
+                            1
+                        },
+                        |()| 0,
+                    )),
+                }
+            },
+            USAGE_TRY.to_string(),
+        ),
         "token" => (
             if help { Ok(0) } else { cmd_token(rest, io) },
             USAGE_TOKEN.to_string(),
@@ -292,9 +329,12 @@ fn cmd_config(args: &[String], io: &mut Io) -> Outcome {
         }
         Some("new") => {
             let mut settings: Vec<(String, String)> = vec![];
+            let mut open = false;
             let mut it = args[1..].iter();
             while let Some(a) = it.next() {
-                if a == "--mgmt-token-hash" {
+                if a == "--open" {
+                    open = true;
+                } else if a == "--mgmt-token-hash" {
                     let Some(h) = it.next() else {
                         return usage("--mgmt-token-hash needs the 64 hex digits");
                     };
@@ -309,10 +349,22 @@ fn cmd_config(args: &[String], io: &mut Io) -> Outcome {
                     return usage(format!("`{a}` is not key=value"));
                 }
             }
+            if open {
+                if settings.iter().any(|(k, _)| k == "mgmt_token") {
+                    return usage("--open is for a file without a token");
+                }
+                // what the user names replaces the default
+                for (k, v) in bootcfg::OPEN {
+                    if !settings.iter().any(|(s, _)| s == k) {
+                        settings.push((k.into(), v.into()));
+                    }
+                }
+            }
             match bootcfg::render_new(&settings) {
                 Ok((text, report)) => {
                     let _ = write!(io.err, "{}", report.render("<arguments>"));
-                    let _ = write!(io.out, "{text}");
+                    let warning = if open { bootcfg::OPEN_WARNING } else { "" };
+                    let _ = write!(io.out, "{warning}{text}");
                     Ok(0)
                 }
                 Err(report) => {
@@ -527,7 +579,7 @@ mod tests {
     fn help_version_and_usage_errors() {
         let (c, o, _) = run_args(&["--help"], "");
         assert_eq!((c, o.contains("Commands:")), (0, true));
-        for cmd in ["token", "config", "write", "check", "build"] {
+        for cmd in ["try", "token", "config", "write", "check", "build"] {
             let (c, o, e) = run_args(&[cmd, "--help"], "");
             assert!(
                 c == 0 && o.contains("Usage: ferrovisor") && e.is_empty(),
@@ -578,6 +630,22 @@ mod tests {
         assert_eq!((c, o.as_str()), (1, ""));
         assert!(e.contains("too weak"), "{e}");
         assert_eq!(run_args(&["token", "--hash"], "").0, 1);
+    }
+
+    #[test]
+    fn an_open_file_warns_and_passes_the_check() {
+        let (c, o, e) = run_args(&["config", "new", "--open", "mgmt_mem=768"], "");
+        assert_eq!(c, 0, "{e}");
+        assert!(o.starts_with("# ---") && o.contains("WARNING"));
+        assert!(o.contains("\nmgmt_admin=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16\n"));
+        assert!(o.contains("\ndisplay=fb\n") && o.contains("\nmgmt_mem=768\n"));
+        assert!(e.contains("no mgmt_token"), "{e}");
+        assert_eq!(run_args(&["config", "check", "-"], &o).0, 0);
+        let (_, o, _) = run_args(&["config", "new", "--open", "mgmt_admin=192.0.2.0/24"], "");
+        assert!(o.contains("\nmgmt_admin=192.0.2.0/24\n") && !o.contains("192.168.0.0/16"));
+        let h = "a".repeat(64);
+        let both = ["config", "new", "--open", "--mgmt-token-hash", &h];
+        assert_eq!(run_args(&both, "").0, 2);
     }
 
     #[test]

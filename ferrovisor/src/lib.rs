@@ -23,6 +23,9 @@ mod http;
 #[cfg(feature = "cli")]
 pub mod install;
 
+/// Version of this crate, and of the release it belongs to.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub use client::{
     Canceller, Client, Error, ExecStream, Reply, Result, DEFAULT_TIMEOUT, TOKEN_ENV, UPLOAD_TIMEOUT,
 };

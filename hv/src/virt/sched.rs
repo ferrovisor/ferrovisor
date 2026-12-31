@@ -113,7 +113,15 @@ fn run_loop(
                 // Every idle pCPU helps: pCPU 0 alone (it also runs the management VM) left the pool dirty, and
                 // VM_CREATE then zeroed hundreds of MiB synchronously on the management VM's vCPU (62 s on a
                 // loaded nested CI host)
-                if vmm::zero_one() {
+                let busy = || {
+                    // SAFETY: lets pending interrupts in (a kick IPI, the timer, a device of the management VM); interrupts are
+                    // disabled again right after, as in the sleep below.
+                    unsafe { core::arch::asm!("sti", "nop", "cli", options(nomem, nostack)) };
+                    let now = regs::rdtsc();
+                    !p.runq.lock().is_empty()
+                        || local.iter_mut().any(|v| v.poll_runnable(p, caps, now))
+                };
+                if vmm::zero_some(busy) {
                     continue;
                 }
                 let wake = local

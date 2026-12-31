@@ -76,6 +76,8 @@ struct Supervisor {
     /// when to check that the management VM got its uplink working (`NET_CHECK_US` after a launch with a
     /// NIC); cleared once checked
     net_check_us: Option<u64>,
+    /// the API's address is on the screen (or there is no NIC, so there will be none)
+    api_shown: bool,
 }
 
 /// A management VM with a NIC prints `FV-MGMT-NET-OK` within seconds of its kernel booting (DHCP lease
@@ -158,6 +160,7 @@ pub fn start(set: Settings) -> Result<(Arc<Vm>, bool), MgmtError> {
         last: None,
         drops_at_stop: 0,
         net_check_us: nic.then(|| crate::time::now_us() + NET_CHECK_US),
+        api_shown: !nic,
     });
     Ok((vm, nic))
 }
@@ -189,8 +192,30 @@ fn log_console_tail(vm: &Vm, warn: bool) {
     }
 }
 
+/// Once the management VM has an address: say on the screen where the API is and who may use it.
+fn show_api(console: &str, admin: bool) -> bool {
+    use fv_boot::apinote::{uplink_addr, Access};
+    let Some(addr) = uplink_addr(console) else {
+        return false;
+    };
+    let access = Access::new(admin, mgmt::TOKEN.lock().is_some());
+    let note = access.note(addr);
+    log::info!("FV-API: {note}");
+    let color = match access {
+        Access::Token => fv_fbcon::GREEN,
+        Access::Closed | Access::Open => fv_fbcon::YELLOW,
+    };
+    crate::fbcon::status_banner(&note, color);
+    true
+}
+
 /// Does the VM's console (as far as the ring still holds it) contain `needle`?
 fn console_contains(vm: &Vm, needle: &str) -> bool {
+    console_text(vm).contains(needle)
+}
+
+/// The VM's console as far as the ring still holds it.
+fn console_text(vm: &Vm) -> String {
     let total = vm.console_total();
     let mut buf = [0u8; 4096];
     let mut text = String::new();
@@ -203,7 +228,7 @@ fn console_contains(vm: &Vm, needle: &str) -> bool {
         text.push_str(&String::from_utf8_lossy(&buf[..n]));
         off = start + n as u64;
     }
-    text.contains(needle)
+    text
 }
 
 /// When the console is searched for `FV-MGMT-NET-OK` next (once a second while the check is pending).
@@ -232,12 +257,16 @@ pub fn poll() {
                 // busy management VM (an API log line per request) overwrites it long before the check
                 // at NET_CHECK_US (hw_pilot_db: the box reset itself at 90 s with the uplink working).
                 // So note it as soon as it is there.
-                if s.net_check_us.is_some()
+                if (s.net_check_us.is_some() || !s.api_shown)
                     && now >= NEXT_NET_POLL_US.load(core::sync::atomic::Ordering::Relaxed)
                 {
                     NEXT_NET_POLL_US.store(now + 1_000_000, core::sync::atomic::Ordering::Relaxed);
-                    if console_contains(&vm, "FV-MGMT-NET-OK") {
+                    let console = console_text(&vm);
+                    if console.contains("FV-MGMT-NET-OK") {
                         s.net_check_us = None;
+                    }
+                    if !s.api_shown {
+                        s.api_shown = show_api(&console, !s.set.admin.is_empty());
                     }
                 }
                 if s.net_check_us.is_some_and(|t| now >= t) {
@@ -364,6 +393,7 @@ pub fn poll() {
                         if nic { "" } else { ", without NIC" }
                     );
                     s.net_check_us = nic.then(|| crate::time::now_us() + NET_CHECK_US);
+                    s.api_shown = !nic;
                     s.state = State::Up {
                         vm,
                         since_us: crate::time::now_us(),

@@ -28,6 +28,8 @@ pub const RED: u32 = 0xE0_20_20;
 pub const YELLOW: u32 = 0xE0_C0_20;
 
 const GLYPH: usize = 8;
+/// Height of a band in text rows.
+const BAND: usize = 5;
 
 pub struct FbConsole<S: Surface> {
     surf: S,
@@ -41,6 +43,8 @@ pub struct FbConsole<S: Surface> {
     col: usize,
     row: usize,
     fg: u32,
+    /// rows from the bottom that a status band covers: text stays above it
+    band: usize,
     /// number of times the page was cleared because it was full
     pub pages: u32,
 }
@@ -73,6 +77,7 @@ impl<S: Surface> FbConsole<S> {
             col: 0,
             row: 0,
             fg: FG,
+            band: 0,
             pages: 0,
         };
         c.clear();
@@ -109,8 +114,11 @@ impl<S: Surface> FbConsole<S> {
     }
 
     pub fn clear(&mut self) {
-        let (w, h) = (self.width, self.height);
-        self.fill_rect(0, 0, w, h, BG);
+        let h = match self.band {
+            0 => self.height,
+            b => (self.rows - b) * GLYPH * self.scale,
+        };
+        self.fill_rect(0, 0, self.width, h, BG);
         self.col = 0;
         self.row = 0;
     }
@@ -136,7 +144,7 @@ impl<S: Surface> FbConsole<S> {
     fn newline(&mut self) {
         self.col = 0;
         self.row += 1;
-        if self.row >= self.rows {
+        if self.row >= self.rows - self.band {
             self.clear();
             self.pages += 1;
         }
@@ -176,11 +184,21 @@ impl<S: Surface> FbConsole<S> {
         }
     }
 
+    /// A [`Self::banner`] that stays: from now on the text ends above it.
+    pub fn status(&mut self, msg: &str, rgb: u32) {
+        self.banner(msg, rgb);
+        self.band = BAND.min(self.rows - 1);
+        if self.row >= self.rows - self.band {
+            self.clear();
+            self.pages += 1;
+        }
+    }
+
     /// Fill a horizontal band (`rows_n` text rows from the bottom) with a colour and print
     /// `msg` centred in it: the final PASS / FAIL banner.
     pub fn banner(&mut self, msg: &str, rgb: u32) {
         let cell = GLYPH * self.scale;
-        let rows_n = 5.min(self.rows);
+        let rows_n = BAND.min(self.rows);
         let y = (self.rows - rows_n) * cell;
         let (w, h) = (self.width, rows_n * cell);
         self.fill_rect(0, y, w, h, rgb);
@@ -271,6 +289,20 @@ mod tests {
                 assert_eq!(m[y * 832 + x], 0, "padding written at {x},{y}");
             }
         }
+    }
+
+    #[test]
+    fn text_stays_above_a_status_band() {
+        let mut c = console(800, 600, 800, PixelOrder::Bgr);
+        c.status("API", YELLOW);
+        let band_at = (c.rows() - BAND) * GLYPH * 800;
+        let before = c.surface().0[band_at..].to_vec();
+        assert!(before.contains(&YELLOW));
+        for _ in 0..(c.cols() * c.rows() * 2) {
+            c.put_byte(b'A');
+        }
+        assert!(c.pages >= 1);
+        assert!(c.surface().0[band_at..] == before[..], "band overwritten");
     }
 
     #[test]

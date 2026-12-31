@@ -48,7 +48,9 @@ Guides:
 
 | File | Content |
 |---|---|
-| [docs/10-try-it-in-a-vm.md](docs/10-try-it-in-a-vm.md) | Start here: Ferrovisor in QEMU or Proxmox VE |
+| [docs/quick-start-qemu.md](docs/quick-start-qemu.md) | **Start here:** download, one command, first sandbox, also for your AI agent; on your Linux PC in QEMU |
+| [docs/quick-start-usb.md](docs/quick-start-usb.md) | The same on a PC of its own, from a USB stick |
+| [docs/10-try-it-in-a-vm.md](docs/10-try-it-in-a-vm.md) | Built from source, in QEMU or Proxmox VE |
 | [docs/11-first-guest.md](docs/11-first-guest.md) | A first guest with ssh, and container images as guests |
 | [docs/12-sandbox.md](docs/12-sandbox.md) | Run untrusted code in throw-away VMs, also from an AI agent (MCP) |
 | [docs/07-real-hardware.md](docs/07-real-hardware.md) | On a real machine: USB stick or ESP, and what to expect |
@@ -82,9 +84,9 @@ The project:
 ## Build and check
 
 Requirements: the Rust toolchain of `rust-toolchain.toml` (rustup installs it), and for the guest kernels and the
-management initramfs `build-essential flex bison bc libelf-dev libssl-dev busybox-static xz-utils` (optionally
-`nftables`). The first build downloads the pinned Linux kernel tarball (`guest/kernel/version.toml`, checksum verified)
-and builds two kernels (about 10 minutes); later builds use the cache in `target/guest`.
+management initramfs `build-essential flex bison bc libelf-dev libssl-dev musl-tools curl bzip2 xz-utils`. The first build
+downloads the pinned sources of Linux, busybox and nftables (`guest/kernel/version.toml`, `guest/thirdparty.toml`, checksums
+verified) and builds two kernels (about 10 minutes); later builds use the cache in `target/guest`.
 
 ```sh
 cargo xtask build --production   # target/prod/hv.efi (about 14 MiB: hypervisor + management kernel + initramfs)

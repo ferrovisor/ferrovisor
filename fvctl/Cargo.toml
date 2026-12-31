@@ -1,6 +1,6 @@
 [package]
 name = "fvctl"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "Command-line client of the Ferrovisor management API"
@@ -25,5 +25,5 @@ path = "src/main.rs"
 
 [dependencies]
 # the tool's module `install` is not used here: no `cli` feature, so the command line stays small
-ferrovisor = { path = "../ferrovisor", version = "0.1.0", default-features = false }
+ferrovisor = { path = "../ferrovisor", version = "0.1.1", default-features = false }
 serde_json = "1"

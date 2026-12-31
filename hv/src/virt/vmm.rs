@@ -354,18 +354,65 @@ fn zero_page(a: u64) {
 /// Test knob (`pool_scrub=off`, feature `test-hooks` only): idle pCPUs leave dirty pool pages alone.
 pub static POOL_SCRUB: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(true);
 
-/// Zero one dirty pool page (called from every pCPU's idle time). Returns whether it did any work.
-pub fn zero_one() -> bool {
+/// Background zeroing works in pieces of this size.
+const ZERO_CHUNK: u64 = 16 << 10;
+/// A piece that takes longer than this (hardware: a few microseconds) shows that an outer hypervisor first has to find memory for it.
+/// That slows down every CPU of the machine, so zeroing is then paced: one CPU at a time, with pauses of [`ZERO_PAUSE`] times the time
+/// a piece took. Without it a command in a sandbox took 13 s instead of 0.6 s until 4 GiB were zeroed (nested QEMU, 2026-12-30).
+const ZERO_SLOW_US: u64 = 200;
+const ZERO_PAUSE: u64 = 30;
+/// Paced zeroing: no piece before this time.
+static ZERO_NEXT_US: AtomicU64 = AtomicU64::new(0);
+
+/// Zero one dirty pool page (called from every pCPU's idle time) in pieces, until it is done, `busy` says that there is something to
+/// run, or zeroing is paced. An unfinished page goes back to the pool with its progress. Returns whether it did any work; if not, the
+/// CPU may sleep.
+pub fn zero_some(mut busy: impl FnMut() -> bool) -> bool {
     if !POOL_SCRUB.load(Ordering::Relaxed) {
         return false;
     }
-    let a = match POOL.lock().as_mut().and_then(|p| p.take_dirty()) {
-        Some(a) => a,
-        None => return false,
+    let mut start = crate::time::now_us();
+    let next = ZERO_NEXT_US.load(Ordering::Relaxed);
+    if start < next {
+        return false;
+    }
+    // paced: whoever moves the time on is the only one, until it sets the real time below
+    let paced = next != 0;
+    let claim = start + 1_000_000;
+    if paced
+        && ZERO_NEXT_US
+            .compare_exchange(next, claim, Ordering::Relaxed, Ordering::Relaxed)
+            .is_err()
+    {
+        return false;
+    }
+    let Some((a, mut done)) = POOL.lock().as_mut().and_then(|p| p.take_dirty()) else {
+        return false;
     };
-    zero_page(a);
+    let resume = loop {
+        // SAFETY: `[a + done, a + done + ZERO_CHUNK)` lies in a 2 MiB pool page (identity-mapped RAM) that the pool handed out to
+        // us alone (state zeroing); `done < PAGE` holds here.
+        unsafe { core::ptr::write_bytes((a + done) as *mut u8, 0, ZERO_CHUNK as usize) };
+        done += ZERO_CHUNK;
+        let end = crate::time::now_us();
+        let took = end - start;
+        if took > ZERO_SLOW_US {
+            break Some(end + took * ZERO_PAUSE);
+        }
+        if done == PAGE || busy() {
+            break paced.then_some(end);
+        }
+        start = crate::time::now_us();
+    };
     if let Some(p) = POOL.lock().as_mut() {
-        p.put_clean(a);
+        if done == PAGE {
+            p.put_clean(a);
+        } else {
+            p.put_dirty(a, done);
+        }
+    }
+    if let Some(t) = resume {
+        ZERO_NEXT_US.store(t, Ordering::Relaxed);
     }
     true
 }

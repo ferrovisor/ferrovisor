@@ -7,6 +7,7 @@ extern crate alloc;
 #[cfg(test)]
 extern crate std;
 
+pub mod apinote;
 pub mod args;
 pub mod bzimage;
 pub mod campaign;

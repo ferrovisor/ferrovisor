@@ -5,4 +5,4 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
     flex bison libelf-dev libssl-dev bc xz-utils \
-    busybox-static nftables
+    bzip2 curl

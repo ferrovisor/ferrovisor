@@ -413,6 +413,42 @@ pub struct Options {
     pub agent: bool,
 }
 
+/// `cargo xtask sandbox-image`: `out/hello-sandbox.cpio`, the guest of `ferrovisor try`: busybox and the guest agent.
+pub fn hello_sandbox() -> Result<PathBuf> {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let busybox = crate::thirdparty::busybox()?;
+    let root = guest_dir().join("hello-sandbox-root");
+    let _ = fs::remove_dir_all(&root);
+    for d in [
+        "bin", "dev", "etc", "proc", "root", "run", "sys", "tmp", ".fv",
+    ] {
+        fs::create_dir_all(root.join(d))?;
+    }
+    for (name, data) in [
+        ("init", build_agent()?),
+        ("bin/busybox", fs::read(&busybox)?),
+    ] {
+        fs::write(root.join(name), data)?;
+        fs::set_permissions(root.join(name), fs::Permissions::from_mode(0o755))?;
+    }
+    let list = Command::new(&busybox).arg("--list").output()?;
+    for applet in String::from_utf8(list.stdout)?.lines() {
+        if applet != "busybox" {
+            symlink("busybox", root.join("bin").join(applet))?;
+        }
+    }
+    fs::write(root.join("etc/passwd"), "root:*:0:0:root:/root:/bin/sh\n")?;
+    fs::write(root.join("etc/group"), "root:x:0:\n")?;
+    let config =
+        parse_config(r#"{"config":{"Env":["PATH=/bin","HOME=/root"],"WorkingDir":"/root"}}"#)?;
+    fs::write(root.join(".fv/defaults"), agent_defaults(&config)?)?;
+    let out = out_dir().join("hello-sandbox.cpio");
+    fs::create_dir_all(out_dir())?;
+    fs::write(&out, pack_dir(&root)?)?;
+    let _ = fs::remove_dir_all(&root);
+    Ok(out)
+}
+
 /// `cargo xtask oci-image`: returns the output file.
 pub fn convert(o: &Options) -> Result<PathBuf> {
     // the init, and what it needs next to it
@@ -422,8 +458,7 @@ pub fn convert(o: &Options) -> Result<PathBuf> {
         }
         build_agent()?
     } else {
-        fs::read("/usr/bin/busybox")
-            .context("busybox-static is needed (apt install busybox-static): /usr/bin/busybox must be the static build")?
+        fs::read(crate::thirdparty::busybox()?)?
     };
     let work = guest_dir().join(format!("oci-work-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

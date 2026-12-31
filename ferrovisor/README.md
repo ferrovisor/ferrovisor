@@ -64,6 +64,15 @@ Ferrovisor". It needs no dependency beyond the standard library. A library user 
 `ferrovisor --help` and `ferrovisor <command> --help` describe every option; exit status 0 is success, 1 a problem
 found, 2 wrong usage.
 
+**`try`** starts Ferrovisor in QEMU on this PC, waits until it runs, makes the sandbox template `hello` and prints the command for the first
+sandbox. It says what is missing if the PC cannot run it, and offers the API on 127.0.0.1 only. The files `hv.efi` and `hello-sandbox.cpio` have to
+be next to the program, or in `--dir`. With `--addr` it makes the template on a machine that already runs Ferrovisor.
+
+```sh
+$ ferrovisor try
+$ ferrovisor try --addr 192.0.2.10
+```
+
 **`token`** makes an API token (256 bits from `/dev/urandom`) and the line for `fv.cfg` that makes the hypervisor ask
 for it. The first line is the token, the second the line; the token is printed once and stored nowhere.
 

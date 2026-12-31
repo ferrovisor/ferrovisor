@@ -47,8 +47,9 @@ Boot arguments of the production image: `docs/06-boot-arguments.md`; running it 
 - Rust toolchain from `rust-toolchain.toml` (targets `x86_64-unknown-uefi`, `x86_64-unknown-linux-musl`;
   `llvm-tools` for the speculation audit).
 - Packages for the guest kernels and the management initramfs: `build-essential flex bison bc libelf-dev
-  libssl-dev`, `busybox-static`, `xz-utils`, optionally `nftables` (NAT in the management VM).
-- The first `guest-kernel` downloads the pinned Linux tarball (`guest/kernel/version.toml`, checksum verified).
+  libssl-dev`, `musl-tools`, `curl`, `bzip2`, `xz-utils`.
+- The first build downloads the pinned sources of Linux (`guest/kernel/version.toml`), busybox and nftables
+  (`guest/thirdparty.toml`, ADR-063), checksums verified.
 
 ## Code rules
 - `#![no_std]` everywhere except `xtask/`, `mgmt/*`, `guest/fv-guest-agent`, `fuzz/` and host tests.

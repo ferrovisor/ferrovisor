@@ -2,7 +2,7 @@
 //! SSH server (dropbear), for the worker kernel `cargo xtask guest-kernel` builds. Output: `target/guest/out/hello.cpio`.
 
 use crate::build::public_root;
-use crate::guest::{guest_dir, out_dir, pack_dir, run, sha256_of};
+use crate::guest::{guest_dir, out_dir, pack_dir, run};
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use std::fs;
@@ -126,19 +126,7 @@ fn build_dropbear() -> Result<PathBuf> {
             bail!("`{tool}` is needed to build dropbear (apt install {pkg})");
         }
     }
-    let tar = gd.join(format!("dropbear-{}.tar.bz2", v.version));
-    if !tar.exists() || sha256_of(&tar)? != v.sha256 {
-        println!("downloading {}", v.url);
-        run(Command::new("curl")
-            .args(["-fL", "--retry", "3", "-o"])
-            .arg(&tar)
-            .arg(&v.url))?;
-        let got = sha256_of(&tar)?;
-        if got != v.sha256 {
-            let _ = fs::remove_file(&tar);
-            bail!("dropbear download has sha256 {got}, expected {}", v.sha256);
-        }
-    }
+    let tar = crate::thirdparty::download(&v.url, &v.sha256)?;
     let src = gd.join(format!("dropbear-{}", v.version));
     // musl first (a small static binary); where its crypt() is not found, the host's C library with its static libcrypt
     let compilers: Vec<String> = match std::env::var("FV_DROPBEAR_CC") {
@@ -247,9 +235,7 @@ pub fn stage(root: &Path, busybox: &[u8], dropbear: &[u8], login: &Login) -> Res
 
 /// `cargo xtask guest-image`: build `out/hello.cpio`. Returns the generated password, if there is one.
 pub fn guest_image(ssh_key: Option<&Path>) -> Result<Option<String>> {
-    let busybox = fs::read("/usr/bin/busybox").context(
-        "busybox-static is needed (apt install busybox-static): /usr/bin/busybox must be the static build",
-    )?;
+    let busybox = fs::read(crate::thirdparty::busybox()?)?;
     let login = match ssh_key {
         Some(p) => {
             let t = fs::read_to_string(p).with_context(|| format!("read {}", p.display()))?;

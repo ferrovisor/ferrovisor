@@ -59,16 +59,28 @@ enum Cmd {
         force: bool,
     },
     /// Build the first guest: an initramfs with busybox and an SSH server (dropbear) for the worker kernel, in
-    /// target/guest/out/hello.cpio (docs/11-first-guest.md). Needs busybox-static, musl-tools, make, curl, bzip2.
+    /// target/guest/out/hello.cpio (docs/11-first-guest.md). Needs musl-tools, make, curl, bzip2 and what a kernel build needs.
     GuestImage {
         /// public key file (e.g. ~/.ssh/id_ed25519.pub) that may log in as root; without it a random root
         /// password is generated and shown (it is part of the image file)
         #[arg(long, value_name = "FILE")]
         ssh_key: Option<PathBuf>,
     },
+    /// Build the files of a release for people who do not build it themselves: the programs and the image, a USB stick, the sources
+    /// of the GPL parts and SHA256SUMS (ADR-064)
+    ReleaseBundle {
+        /// directory for the files (emptied first; default target/release-bundle)
+        #[arg(long, value_name = "DIR")]
+        out: Option<PathBuf>,
+        /// accept a working tree with changes (for a test)
+        #[arg(long)]
+        allow_dirty: bool,
+    },
+    /// Build target/guest/out/hello-sandbox.cpio: busybox and the guest agent, the first sandbox template of `ferrovisor try`
+    SandboxImage,
     /// Turn a local container image (`docker save IMAGE -o img.tar`, or an OCI layout directory) into a guest
     /// initramfs: the layers are unpacked, a busybox and an /init that runs the image's Entrypoint/Cmd are added
-    /// (docs/11-first-guest.md). Arguments after `--` replace the image's Cmd. Needs busybox-static.
+    /// (docs/11-first-guest.md). Arguments after `--` replace the image's Cmd.
     OciImage {
         image: PathBuf,
         /// output file (default target/guest/out/<image name>.cpio)
@@ -165,6 +177,14 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
+        Cmd::ReleaseBundle { out, allow_dirty } => {
+            let out = out.unwrap_or_else(|| build::root().join("target/release-bundle"));
+            xtask::bundle::release_bundle(&x, &out, allow_dirty)
+        }
+        Cmd::SandboxImage => {
+            println!("{}", xtask::oci::hello_sandbox()?.display());
+            Ok(())
+        }
         Cmd::OciImage {
             image,
             out,
@@ -231,7 +251,7 @@ fn qemu_cmd(
     };
     let esp = build::make_production_esp(&root.join("target/esp-qemu"), &boot_args)?;
     if let Some(out) = image {
-        qemu::write_esp_image(&esp, &out, 64)?;
+        qemu::write_esp_image(&esp, &out, 64, qemu::Table::Gpt)?;
         println!(
             "disk image: {}  (fv.cfg: {})",
             out.display(),

@@ -1001,6 +1001,24 @@ pub fn check_text(text: &str) -> Report {
     r
 }
 
+/// The settings of `config new --open`: the log on the screen, and the API for every private address without a token.
+pub const OPEN: [(&str, &str); 2] = [
+    ("display", "fb"),
+    ("mgmt_admin", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
+];
+
+/// What a file with [`OPEN`] says first.
+pub const OPEN_WARNING: &str = "\
+# ----------------------------------------------------------------------------------------------------
+# WARNING: FOR A QUICK TRY ONLY. The API is open, without a token: EVERYONE IN THE SAME NETWORK can
+# start, use and delete virtual machines on this machine. Use it only in a network you trust.
+#
+# To close it:  1. run `ferrovisor token`: it prints a token and a line mgmt_token=...
+#               2. put that line into this file and start the machine again
+#               3. give the token to fvctl: export FVCTL_TOKEN=...
+# ----------------------------------------------------------------------------------------------------
+";
+
 /// A commented `fv.cfg` with the given settings (`key`, `value`) in place of the template's commented defaults. Only
 /// production keys; the settings are validated first. Warnings do not stop it.
 pub fn render_new(settings: &[(String, String)]) -> Result<(String, Report), Report> {

@@ -196,7 +196,10 @@ scheduling slice (ADR-028).
   dirty, are zeroed synchronously on allocation if still dirty, and freed pages go back to the
   dirty list; the idle loop of every pCPU scrubs them in the background, one page at a time (pCPU 0 alone
   until 2026-11-18: it also runs the management VM, so the pool stayed dirty and `VM_CREATE` zeroed synchronously
-  on that VM's vCPU, 48-62 s for 512 MiB on a loaded nested CI host). **`VM_CREATE` zeroes in slices** (ABI 5.2):
+  on that VM's vCPU, 48-62 s for 512 MiB on a loaded nested CI host). Since 2026-12-30 an idle pCPU works in pieces of 16 KiB, keeps the progress
+  of an unfinished page and stops as soon as one of its vCPUs can run. A piece that takes more than 200 us shows an outer hypervisor that first has to
+  find the memory, which slows down every pCPU: then only one pCPU zeroes, with pauses of 30 times the piece's time (nested QEMU with 4 GiB: a
+  command in a sandbox took 4-19 s for two minutes after the start, now 0.6-0.9 s at once). Hardware never gets there. **`VM_CREATE` zeroes in slices** (ABI 5.2):
   before allocating, it zeroes the dirty pages of the placement the allocation will take (`GuestPool::dirty_in_plan`,
   the same choice as `alloc_runs`) for at most `ZERO_SLICE_US` = 50 ms (at least one page) and returns `-EAGAIN`
   while some are left; the management daemon repeats the call. Its kernel runs between the slices: one call
@@ -1489,3 +1492,30 @@ entry for two minutes. When the table is full, new connections are dropped, also
 **Consequences:** one VM can hold about 9,000 entries per direction, so several hostile VMs together can still fill the table; commands in sandboxes, egress
 and published ports then fail, the API goes on and can destroy them. A connection that was silent for more than three hours is dropped. Tests:
 `hw_net_flood`, `hw_soak_sandbox`, host tests in `fvctl_daemon::access`.
+
+## ADR-063: The programs in the image are built from pinned sources (2026-12-30)
+**Context:** `busybox`, `nft` and ten shared libraries of the management VM were copied from the build machine. What an image contained depended on that
+machine, and a published image needs the matching source code of its GPL and LGPL parts.
+**Decision**
+- `guest/thirdparty.toml` names version, address, checksum and licence of busybox, nftables, libnftnl and libmnl; `xtask/src/thirdparty.rs` downloads,
+  verifies and builds them, static against musl, with the headers of the pinned kernel. Guests made by `guest-image` and `oci-image` get the same busybox.
+- `nft` is built without its interactive mode, JSON, xtables and GMP (it has a small replacement for GMP). Nothing in the image is a shared library any more.
+- The programs contain no build time and no path of the build machine; a second build gives the same bytes with the same compiler.
+- musl itself is the build machine's `musl-tools` (MIT licence).
+**Consequences:** `busybox-static` and `nftables` are not needed any more to build. The first build downloads four more archives (5 MB) from busybox.net and
+netfilter.org. A security problem in one of the programs is ours to notice: bump the version in `thirdparty.toml`.
+
+## ADR-064: Files to try a release without building it (2026-12-30)
+**Context:** until 0.1.0 everybody had to build two kernels before the first look.
+**Decision**
+- `cargo xtask release-bundle` makes three files and their checksums: an archive (image, `ferrovisor` and `fvctl` static against musl, the guest image of the
+  first template, `fv.cfg`, licence texts), the same image as a USB stick, and the sources: Linux, busybox, nftables and its two libraries unchanged, and this
+  repository, which has the configurations and the program that builds everything.
+- `ferrovisor try` is the only step after unpacking, in QEMU (API on 127.0.0.1 only) or with `--addr` for a machine started from the stick. It does not
+  download anything: that would need TLS in the crate, and hides where the files come from.
+- The stick's `fv.cfg` is `ferrovisor config new --open`: the API is open without a token to private addresses, so that the stick works without editing. The file, the
+  guide and a bar on the machine's screen say so.
+- The stick has a master boot record and an ordinary FAT32 partition. Firmware starts removable media from that as well, and Windows gives it a drive letter,
+  so `fv.cfg` can be edited everywhere; an EFI system partition gets none (tried with the first image). Images for disks (`cargo xtask qemu --image`) keep GPT.
+**Consequences:** a security problem in Linux, busybox or nftables needs a new release, not only a new commit. The files are not signed yet; `SHA256SUMS` protects
+against a broken download, not against somebody who can change the release page. Secure Boot has to be off as before.

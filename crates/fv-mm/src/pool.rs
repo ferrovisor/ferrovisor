@@ -105,6 +105,8 @@ impl Extent {
 
 pub struct GuestPool {
     extents: Vec<Extent>,
+    /// dirty pages whose zeroing was interrupted: `(addr, bytes from the start already zero)`
+    partial: Vec<(u64, u64)>,
     sync_zeroed: u64,
     bg_zeroed: u64,
 }
@@ -115,6 +117,7 @@ impl GuestPool {
     pub fn new(base: u64, len: u64) -> GuestPool {
         let mut p = GuestPool {
             extents: Vec::new(),
+            partial: Vec::new(),
             sync_zeroed: 0,
             bg_zeroed: 0,
         };
@@ -186,6 +189,10 @@ impl GuestPool {
     /// Mark `n` pages from `start` of extent `ei` used; dirty ones are appended to `need_zero`.
     fn take(&mut self, ei: usize, start: usize, n: usize, need_zero: &mut Vec<u64>) -> u64 {
         let e = &mut self.extents[ei];
+        let (lo, hi) = (
+            e.base + start as u64 * PAGE,
+            e.base + (start + n) as u64 * PAGE,
+        );
         for k in start..start + n {
             if e.pages[k] == St::Dirty {
                 need_zero.push(e.base + k as u64 * PAGE);
@@ -193,7 +200,8 @@ impl GuestPool {
             }
             e.pages[k] = St::Used;
         }
-        e.base + start as u64 * PAGE
+        self.partial.retain(|&(a, _)| a < lo || a >= hi);
+        lo
     }
 
     /// Allocate `n` pages as at most `max_runs` contiguous runs of at most `max_run` pages each
@@ -312,18 +320,39 @@ impl GuestPool {
         Ok(())
     }
 
-    /// Hand out one dirty page for background zeroing (state: zeroing).
-    pub fn take_dirty(&mut self) -> Option<u64> {
+    /// Hand out one dirty page for background zeroing (state: zeroing): `(addr, bytes from its start
+    /// that are already zero)`. A page whose zeroing was interrupted ([`put_dirty`](Self::put_dirty))
+    /// comes first.
+    pub fn take_dirty(&mut self) -> Option<(u64, u64)> {
+        if let Some((a, done)) = self.partial.pop() {
+            if self.set_zeroing(a) {
+                return Some((a, done));
+            }
+        }
         self.extents.iter_mut().find_map(|e| {
             let i = e.pages.iter().position(|p| *p == St::Dirty)?;
             e.pages[i] = St::Zeroing;
-            Some(e.base + i as u64 * PAGE)
+            Some((e.base + i as u64 * PAGE, 0))
         })
     }
 
-    /// Hand out the dirty page at `addr` for zeroing (state: zeroing), as [`take_dirty`](Self::take_dirty)
-    /// does for any dirty page. False if it is not dirty (any more).
-    pub fn claim(&mut self, addr: u64) -> bool {
+    /// Give back a page from [`take_dirty`](Self::take_dirty) unfinished (state: dirty again); its
+    /// first `done` bytes are zero, so the next `take_dirty` resumes there.
+    pub fn put_dirty(&mut self, addr: u64, done: u64) {
+        for e in &mut self.extents {
+            if let Some(i) = e.index(addr) {
+                if e.pages[i] == St::Zeroing {
+                    e.pages[i] = St::Dirty;
+                    if done > 0 {
+                        self.partial.push((addr, done.min(PAGE)));
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    fn set_zeroing(&mut self, addr: u64) -> bool {
         for e in &mut self.extents {
             if let Some(i) = e.index(addr) {
                 if e.pages[i] == St::Dirty {
@@ -334,6 +363,13 @@ impl GuestPool {
             }
         }
         false
+    }
+
+    /// Hand out the dirty page at `addr` for zeroing (state: zeroing), as [`take_dirty`](Self::take_dirty)
+    /// does for any dirty page. False if it is not dirty (any more).
+    pub fn claim(&mut self, addr: u64) -> bool {
+        self.partial.retain(|&(a, _)| a != addr);
+        self.set_zeroing(addr)
     }
 
     pub fn put_clean(&mut self, addr: u64) {
@@ -374,7 +410,7 @@ mod tests {
     #[test]
     fn background_zeroing_makes_clean_pages_preferred() {
         let mut p = GuestPool::new(0, 8 * PAGE);
-        while let Some(a) = p.take_dirty() {
+        while let Some((a, _)) = p.take_dirty() {
             p.put_clean(a);
         }
         assert_eq!(p.stats().clean, 8);
@@ -446,10 +482,34 @@ mod tests {
     #[test]
     fn zeroing_page_is_not_allocatable() {
         let mut p = GuestPool::new(0, 2 * PAGE);
-        let a = p.take_dirty().unwrap();
+        let (a, _) = p.take_dirty().unwrap();
         assert!(p.alloc(2).is_err());
         p.put_clean(a);
         assert!(p.alloc(2).is_ok());
+    }
+
+    #[test]
+    fn interrupted_zeroing_resumes_and_is_forgotten_when_the_page_goes() {
+        let mut p = GuestPool::new(0, 4 * PAGE);
+        let (a, d) = p.take_dirty().unwrap();
+        assert_eq!(d, 0);
+        p.put_dirty(a, 0x4000);
+        assert_eq!(p.stats().dirty, 4);
+        // the interrupted page comes back first, with its progress
+        assert_eq!(p.take_dirty(), Some((a, 0x4000)));
+        p.put_dirty(a, 0x8000);
+        // allocated (and freed) in between: the progress is gone (the page holds guest data now)
+        let (b, z) = p.alloc(4).unwrap();
+        assert_eq!(z.len(), 4);
+        p.free(b, 4).unwrap();
+        assert_eq!(p.take_dirty(), Some((a, 0)));
+        p.put_dirty(a, 0x8000);
+        // claimed for synchronous zeroing: the progress is gone too
+        assert!(p.claim(a));
+        p.put_clean(a);
+        let (c, d) = p.take_dirty().unwrap();
+        assert_ne!(c, a);
+        assert_eq!(d, 0);
     }
 
     #[test]
@@ -487,7 +547,7 @@ mod tests {
         let mut p = GuestPool::new(0x4000_0000, 2 * PAGE);
         p.add_extent(0x8000_0000, 2 * PAGE);
         let mut taken = Vec::new();
-        while let Some(a) = p.take_dirty() {
+        while let Some((a, _)) = p.take_dirty() {
             taken.push(a);
         }
         assert_eq!(taken.len(), 4);
